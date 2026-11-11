@@ -2,18 +2,18 @@
 pub struct Config {
   service : String
   level : String
-  status : Int
+  status : Int32
   since : String
   until : String
 }
 
 ///|
 pub fn Config::new(
-  service? : String = "",
-  level? : String = "",
-  status? : Int = 0,
-  since? : String = "",
-  until? : String = "",
+  service~ : String = "",
+  level~ : String = "",
+  status~ : Int32 = 0,
+  since~ : String = "",
+  until~ : String = "",
 ) -> Config {
   { service, level, status, since, until, }
 }
@@ -51,8 +51,8 @@ pub fn Config::validate(self : Config) -> String? {
 ///|
 pub struct ServiceStats {
   name : String
-  count : Int
-  errors : Int
+  count : Int32
+  errors : Int32
   error_rate_pct : Double
   p50_ms : Double
   p95_ms : Double
@@ -61,19 +61,19 @@ pub struct ServiceStats {
 ///|
 pub struct StatusStats {
   service : String
-  status : Int
-  count : Int
+  status : Int32
+  count : Int32
   p50_ms : Double
   p95_ms : Double
 }
 
 ///|
 pub struct Report {
-  accepted : Int
-  filtered : Int
-  invalid : Int
-  invalid_lines : Array[Int]
-  errors : Int
+  accepted : Int32
+  filtered : Int32
+  invalid : Int32
+  invalid_lines : Array[Int32]
+  errors : Int32
   error_rate_pct : Double
   p50_ms : Double
   p95_ms : Double
@@ -86,12 +86,12 @@ priv struct Entry {
   timestamp : String
   service : String
   level : String
-  status : Int
+  status : Int32
   latency_ms : Double
 }
 
 ///|
-fn digit_at(s : String, i : Int) -> Int {
+fn digit_at(s : String, i : Int32) -> Int32 {
   let value = s.unsafe_get(i).to_int()
   if value >= 48 && value <= 57 {
     value - 48
@@ -101,7 +101,7 @@ fn digit_at(s : String, i : Int) -> Int {
 }
 
 ///|
-fn digits(s : String, start : Int, end : Int) -> Int {
+fn digits(s : String, start : Int32, end : Int32) -> Int32 {
   let mut value = 0
   for i in start..<end {
     let digit = digit_at(s, i)
@@ -217,7 +217,7 @@ fn parse_entry(line : String) -> Entry? {
 }
 
 ///|
-fn percentile(values : Array[Double], percentile : Int) -> Double {
+fn percentile(values : Array[Double], percentile : Int32) -> Double {
   if values.is_empty() {
     return 0.0
   }
@@ -227,7 +227,7 @@ fn percentile(values : Array[Double], percentile : Int) -> Double {
 }
 
 ///|
-fn rate(errors : Int, count : Int) -> Double {
+fn rate(errors : Int32, count : Int32) -> Double {
   if count == 0 {
     0.0
   } else {
@@ -238,9 +238,9 @@ fn rate(errors : Int, count : Int) -> Double {
 ///|
 /// Invalid nonblank lines are reported by physical line number without
 /// including raw content, so a report does not expose log payloads.
-pub fn analyze(content : String, config? : Config = Config::new()) -> Report {
+pub fn analyze(content : String, config~ : Config = Config::new()) -> Report {
   let entries : Array[Entry] = []
-  let invalid_lines : Array[Int] = []
+  let invalid_lines : Array[Int32] = []
   let mut filtered = 0
   let since = if config.since == "" {
     ""
@@ -272,12 +272,12 @@ pub fn analyze(content : String, config? : Config = Config::new()) -> Report {
     }
   }
   let service_names : Array[String] = []
-  let service_indices : @hashmap.HashMap[String, Int] = HashMap([])
+  let service_indices : @hashmap.HashMap[String, Int32] = HashMap([])
   let service_latencies : Array[Array[Double]] = []
-  let service_errors : Array[Int] = []
+  let service_errors : Array[Int32] = []
   let group_services : Array[String] = []
-  let group_statuses : Array[Int] = []
-  let group_indices : @hashmap.HashMap[String, Int] = HashMap([])
+  let group_statuses : Array[Int32] = []
+  let group_indices : @hashmap.HashMap[String, Int32] = HashMap([])
   let group_latencies : Array[Array[Double]] = []
   let all_latencies : Array[Double] = []
   let mut errors = 0

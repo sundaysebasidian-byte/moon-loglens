@@ -36,7 +36,10 @@ test "nested objects arrays and escaped pointer tokens" {
     ],
   )
   assert_eq(report.accepted, 1)
-  assert_eq(report.groups[0].key, ["温度🌡".to_json(), true.to_json()])
+  assert_eq(report.groups[0].key, [
+    Json::string("温度🌡"),
+    Json::boolean(true),
+  ])
   assert_eq(report.groups[0].metrics[0].min, -12.5)
 }
 
@@ -163,7 +166,7 @@ test "report mutations cannot corrupt accumulator" {
   acc.push_line("bad")
   let before = acc.report().to_json()
   let snapshot = acc.report()
-  snapshot.groups[0].key[0] = "corrupt".to_json()
+  snapshot.groups[0].key[0] = Json::string("corrupt")
   snapshot.groups[0].metrics.clear()
   snapshot.invalid_lines.clear()
   snapshot.group_by.clear()
@@ -196,5 +199,5 @@ test "stable sorting and conjunction across unrelated schemas" {
   let a = run_query(config, lines)
   let b = run_query(config, [lines[2], lines[1], lines[0]])
   assert_eq(a.to_json(), b.to_json())
-  assert_eq(a.groups[0].key, ["build".to_json()])
+  assert_eq(a.groups[0].key, [Json::string("build")])
 }

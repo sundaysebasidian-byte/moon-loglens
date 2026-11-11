@@ -6,9 +6,20 @@ Parsing, validation, filtering, aggregation, and reporting are implemented in Mo
 
 ## Reproduce on Linux or macOS
 
-Linux and macOS are the recommended platforms. The validated compiler is
-`moonc v0.10.14+7d59c7ec9`; CI installs that exact release and checks its version.
-An existing installation of that release can be reused. If it is unavailable,
+Linux and macOS are the recommended platforms. The validated toolchain is
+`moon 0.1.20261104` with `moonc v0.10.20+65efd5b93` (`moon version --all`); CI
+installs that exact release and checks its version, and also runs the same
+checks against the latest official release on every push and once a week.
+
+**Toolchain requirement.** Version 0.2.1 needs MoonBit 0.10.20 or newer: it
+uses that release's `Int32` and `#derive` syntax and the `ToJson` trait from
+`moonbitlang/core/json`. `moonc v0.10.14` rejects this source. The earlier
+0.2.0 package was validated with `moonc v0.10.14+7d59c7ec9` and does not
+compile with 0.10.20 (`Type Double has no method to_json`); stay on 0.2.0 only
+if you must keep that older toolchain. Releases between 0.10.14 and 0.10.20
+are unverified.
+
+An existing installation of the validated release can be reused. If it is unavailable,
 the [official versioned Unix installer](https://www.moonbitlang.com/updates/2024/05/27/weekly-05-27)
 accepts the complete version as a positional argument:
 
@@ -16,7 +27,7 @@ accepts the complete version as a positional argument:
 # Optional installation into a fresh, isolated directory:
 export MOON_HOME="$(mktemp -d)"
 export PATH="$MOON_HOME/bin:$PATH"
-curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s 0.10.14+7d59c7ec9
+curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s 0.10.20+65efd5b93
 ```
 
 With Git, Python 3 and the MoonBit native toolchain available, run:
@@ -41,6 +52,8 @@ moon run examples/reuse
 The public 0.2.0 baseline is commit `f2744fad8225b2276f1a41338ac428d312cd4d06`.
 The [acceptance script](scripts/acceptance.py) in this repository runs these checks plus the
 external registry consumer and host input-boundary suite, and records evidence.
+`--skip-consumer` limits it to this checkout, which is what CI runs on every commit;
+the registry consumer verifies the package as published on Mooncakes.
 Current Windows kernel execution is unverified; the historical Windows result
 and macOS input-boundary simulation below do not establish current Windows support.
 
@@ -92,14 +105,14 @@ Query CLI exit codes: 0 success, 1 file/UTF-8 input error, 2 argument/query erro
 
 ## Reuse from another MoonBit project
 
-Add `sundaysebasidian-byte/moon-loglens@0.2.0` to your module dependencies, then import the package in `moon.pkg`:
+Add `sundaysebasidian-byte/moon-loglens@0.2.1` to your module dependencies, then import the package in `moon.pkg`:
 
 ```text
 // moon.mod in your independent module
 name = "loglens-acceptance/consumer"
 preferred_target = "native"
 import {
-  "sundaysebasidian-byte/moon-loglens@0.2.0",
+  "sundaysebasidian-byte/moon-loglens@0.2.1",
 }
 ```
 
@@ -111,7 +124,7 @@ import {
 
 The [complete runnable embedding example](examples/reuse/main.mbt) uses `@lens.Query::parse`, `@lens.Accumulator::new`, `push_line` and `report`. It performs no filesystem access. It demonstrates how another tool can aggregate events received from its own file reader, service or queue without launching our CLI. Query plans are opaque; reports are independent snapshots, and modifying a returned array cannot corrupt later accumulation. Invalid data increments diagnostics; `QueryError::LimitExceeded` leaves the accumulator at its last complete state so a caller can decide how to recover.
 
-For a complete **external module** using the published 0.2.0 package, copy the
+For a complete **external module** using the published 0.2.1 package, copy the
 [consumer fixture](tests/registry_consumer/main.mbt) outside this checkout:
 
 ```sh
@@ -196,7 +209,7 @@ The HTTP analyzer (`cmd/main`) reads the whole file and keeps selected events in
 ## Development
 
 For a serial acceptance run with command exit codes, toolchain/platform details,
-source hashes, and an independently resolved Mooncakes 0.2.0 consumer:
+source hashes, and an independently resolved Mooncakes 0.2.1 consumer:
 
 ```sh
 python3 scripts/acceptance.py
@@ -228,4 +241,4 @@ python3 tests/platform_inputs.py
 CRLF, encoding boundaries and exit codes. A macOS run is input-boundary evidence;
 it does not emulate Windows paths, a Windows kernel, or a Wine runtime.
 
-The MoonBit suite includes the original 10 HTTP tests and 12 public query API tests. Two Python standard-library CLI suites (8 tests each) exercise both real native CLIs, three non-HTTP schemas, stdin/file parity, encoding errors, 20,000 valid records, limits, exit codes and the embedding example. The additional host input-boundary suite has 5 tests. GitHub Actions invokes the acceptance script on Linux with the pinned compiler and preserves its evidence. Check the workflow run for the exact commit being evaluated; historical CI success applies only to its recorded SHA. See [the version 0.2 changes](CHANGELOG.md) for scope and [the reusable API](query/pkg.generated.mbti) for exported types. The new query code is original; no third-party implementation was transplanted. Licensed under Apache-2.0; dependency APIs and MoonBit core provide JSON, containers and I/O.
+The MoonBit suite includes the original 10 HTTP tests and 12 public query API tests. Two Python standard-library CLI suites (8 tests each) exercise both real native CLIs, three non-HTTP schemas, stdin/file parity, encoding errors, 20,000 valid records, limits, exit codes and the embedding example. The additional host input-boundary suite has 5 tests. GitHub Actions invokes the acceptance script on Linux with the pinned compiler and with the latest official release, and preserves its evidence. Check the workflow run for the exact commit being evaluated; historical CI success applies only to its recorded SHA. See [the version 0.2 changes](CHANGELOG.md) for scope and [the reusable API](query/pkg.generated.mbti) for exported types. The new query code is original; no third-party implementation was transplanted. Licensed under Apache-2.0; dependency APIs and MoonBit core provide JSON, containers and I/O.

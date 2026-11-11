@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "sundaysebasidian-byte/moon-loglens"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn analyze(String, config? : Config) -> Report
 
@@ -12,32 +16,32 @@ pub fn valid_timestamp(String) -> Bool
 pub struct Config {
   service : String
   level : String
-  status : Int
+  status : Int32
   since : String
   until : String
 }
-pub fn Config::new(service? : String, level? : String, status? : Int, since? : String, until? : String) -> Self
+pub fn Config::new(service? : String, level? : String, status? : Int32, since? : String, until? : String) -> Self
 pub fn Config::validate(Self) -> String?
 
 pub struct Report {
-  accepted : Int
-  filtered : Int
-  invalid : Int
-  invalid_lines : Array[Int]
-  errors : Int
+  accepted : Int32
+  filtered : Int32
+  invalid : Int32
+  invalid_lines : Array[Int32]
+  errors : Int32
   error_rate_pct : Double
   p50_ms : Double
   p95_ms : Double
   services : Array[ServiceStats]
   statuses : Array[StatusStats]
 }
-pub fn Report::to_json(Self) -> Json
+pub fn Report::to_json(Self) -> @json.Json
 pub fn Report::to_text(Self) -> String
 
 pub struct ServiceStats {
   name : String
-  count : Int
-  errors : Int
+  count : Int32
+  errors : Int32
   error_rate_pct : Double
   p50_ms : Double
   p95_ms : Double
@@ -45,8 +49,8 @@ pub struct ServiceStats {
 
 pub struct StatusStats {
   service : String
-  status : Int
-  count : Int
+  status : Int32
+  count : Int32
   p50_ms : Double
   p95_ms : Double
 }

@@ -1,8 +1,9 @@
 ///|
+#derive(@debug.Debug)
 pub(all) suberror QueryError {
   InvalidQuery(String)
   LimitExceeded(String)
-} derive(@debug.Debug)
+}
 
 ///|
 pub extend QueryError with @debug.Debug::{to_repr}
@@ -26,7 +27,7 @@ pub struct Query {
   priv groups : Array[Field]
   priv metrics : Array[Field]
   priv predicates : Array[Predicate]
-  priv max_groups : Int
+  priv max_groups : Int32
 }
 
 ///|
@@ -40,7 +41,7 @@ fn scalar(value : Json) -> Json? {
     Json::Null | Json::True | Json::False | Json::String(_) => Some(value)
     Json::Number(n, ..) =>
       if finite(n) {
-        Some((if n == 0.0 { 0.0 } else { n }).to_json())
+        Some(Json::number(if n == 0.0 { 0.0 } else { n }))
       } else {
         None
       }
@@ -239,39 +240,42 @@ fn matches(value : Json, p : Predicate) -> Bool {
 }
 
 ///|
+#derive(ToJson)
 pub struct MetricStats {
   sum : Double
   min : Double
   max : Double
   mean : Double
-} derive(ToJson)
+}
 
 ///|
 pub extend MetricStats with ToJson::{to_json}
 
 ///|
+#derive(ToJson)
 pub struct GroupStats {
   key : Array[Json]
-  count : Int
+  count : Int32
   metrics : Array[MetricStats]
-} derive(ToJson)
+}
 
 ///|
 pub extend GroupStats with ToJson::{to_json}
 
 ///|
 /// key and metrics arrays use the order of group_by and metric_fields.
+#derive(ToJson)
 pub struct Report {
-  lines : Int
-  accepted : Int
-  filtered : Int
-  invalid : Int
-  invalid_lines : Array[Int]
+  lines : Int32
+  accepted : Int32
+  filtered : Int32
+  invalid : Int32
+  invalid_lines : Array[Int32]
   invalid_lines_truncated : Bool
   group_by : Array[String]
   metric_fields : Array[String]
   groups : Array[GroupStats]
-} derive(ToJson)
+}
 
 ///|
 pub extend Report with ToJson::{to_json}
@@ -279,11 +283,11 @@ pub extend Report with ToJson::{to_json}
 ///|
 pub struct Accumulator {
   priv query : Query
-  priv mut lines : Int
-  priv mut accepted : Int
-  priv mut filtered : Int
-  priv mut invalid : Int
-  priv invalid_lines : Array[Int]
+  priv mut lines : Int32
+  priv mut accepted : Int32
+  priv mut filtered : Int32
+  priv mut invalid : Int32
+  priv invalid_lines : Array[Int32]
   priv groups : @hashmap.HashMap[String, GroupStats]
 }
 
@@ -354,7 +358,7 @@ pub fn Accumulator::push_line(
     self.filtered += 1
     return
   }
-  let encoded = key.to_json().stringify()
+  let encoded = Json::array(key).stringify()
   let previous = self.groups.get(encoded)
   if previous is None && self.groups.length() >= self.query.max_groups {
     raise LimitExceeded("max_groups exceeded")
@@ -407,8 +411,8 @@ pub fn Accumulator::report(self : Accumulator) -> Report {
     })
     .collect()
   groups.sort_by(fn(a, b) {
-    a.key.to_json().stringify()[:].lexical_compare(
-      b.key.to_json().stringify()[:],
+    Json::array(a.key).stringify()[:].lexical_compare(
+      Json::array(b.key).stringify()[:],
     )
   })
   {

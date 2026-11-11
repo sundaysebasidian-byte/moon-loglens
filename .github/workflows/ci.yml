@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Weekly run so a new official toolchain release that breaks the build is noticed.
+    - cron: "23 4 * * 1"
 
 permissions:
   contents: read
@@ -11,13 +14,21 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: validated
+            moonbit: 0.10.20+65efd5b93
+          - label: latest
+            moonbit: latest
     env:
-      MOONBIT_VERSION: 0.10.14+7d59c7ec9
+      MOONBIT_VERSION: ${{ matrix.moonbit }}
     steps:
       - uses: actions/checkout@v4
       - name: Install the official MoonBit toolchain
         env:
-          MOON_HOME: ${{ runner.temp }}/moonbit-0.10.14
+          MOON_HOME: ${{ runner.temp }}/moonbit-${{ matrix.label }}
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s "$MOONBIT_VERSION"
           echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
@@ -25,15 +36,40 @@ jobs:
       - name: Show toolchain version
         run: |
           moon version --all
-          case "$(moonc -v)" in
-            "v${MOONBIT_VERSION} "*) ;;
-            *) echo "Unexpected MoonBit compiler version" >&2; exit 1 ;;
-          esac
-      - name: Run reproducible acceptance
-        run: python3 scripts/acceptance.py --output "$RUNNER_TEMP/loglens-acceptance"
+          if [ "$MOONBIT_VERSION" != latest ]; then
+            case "$(moonc -v)" in
+              "v${MOONBIT_VERSION} "*) ;;
+              *) echo "Unexpected MoonBit compiler version" >&2; exit 1 ;;
+            esac
+          fi
+      - name: Check, build, test and run the examples from this checkout
+        run: python3 scripts/acceptance.py --skip-consumer --output "$RUNNER_TEMP/loglens-acceptance"
       - name: Preserve acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: loglens-acceptance
+          name: loglens-acceptance-${{ matrix.label }}
           path: ${{ runner.temp }}/loglens-acceptance
+
+  # Verifies the package as published on Mooncakes, which is independent of the
+  # commit under test: run it manually after `moon publish`.
+  registry-consumer:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the official MoonBit toolchain
+        env:
+          MOON_HOME: ${{ runner.temp }}/moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s 0.10.20+65efd5b93
+          echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
+          echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
+      - name: Resolve and run the published package from an external module
+        run: python3 scripts/acceptance.py --consumer-only --output "$RUNNER_TEMP/loglens-consumer"
+      - name: Preserve consumer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loglens-registry-consumer
+          path: ${{ runner.temp }}/loglens-consumer

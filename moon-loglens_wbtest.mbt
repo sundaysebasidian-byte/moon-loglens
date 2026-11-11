@@ -175,7 +175,7 @@ test "text report quotes untrusted service names" {
   let input = "{\"timestamp\":\"2026-09-24T03:00:00Z\",\"service\":\"api\\nblue\",\"level\":\"INFO\",\"status\":200,\"latency_ms\":1}"
   let text = analyze(input).to_text()
   assert_true(text.contains("service=\"api\\nblue\""))
-  assert_eq(text.split("\n").length(), 4)
+  assert_eq(text.split("\n").count(), 4)
 }
 
 ///|
