@@ -19,6 +19,9 @@ compile with 0.10.20 (`Type Double has no method to_json`); stay on 0.2.0 only
 if you must keep that older toolchain. Releases between 0.10.14 and 0.10.20
 are unverified.
 
+If Mooncakes does not list 0.2.1 yet, build from this repository: the registry's
+0.2.0 cannot be compiled by the current toolchain.
+
 An existing installation of the validated release can be reused. If it is unavailable,
 the [official versioned Unix installer](https://www.moonbitlang.com/updates/2024/05/27/weekly-05-27)
 accepts the complete version as a positional argument:
